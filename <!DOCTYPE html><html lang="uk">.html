@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ball Platformer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }body {
+  background: #111;
+  overflow: hidden;
+  color: white;
+}
+
+canvas {
+  display: block;
+  margin: 0 auto;
+  background: linear-gradient(#1e3c72, #2a5298);
+  border: 3px solid white;
+}
+
+.info {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 18px;
+  background: rgba(0,0,0,0.4);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+  </style>
+</head>
+<body><div class="info">
+  Керування: ← → рух | SPACE — стрибок
+</div><canvas id="game" width="1000" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const gravity = 0.7;
+
+const player = {
+  x: 100,
+  y: 100,
+  radius: 20,
+  vx: 0,
+  vy: 0,
+  speed: 6,
+  jump: -14,
+  grounded: false,
+  color: 'orange'
+};
+
+const keys = {};
+
+let currentLevel = 0;
+
+const levels = [
+  {
+    goal: { x: 900, y: 120, w: 40, h: 40 },
+    platforms: [
+      { x: 0, y: 560, w: 1000, h: 40 },
+      { x: 200, y: 470, w: 160, h: 20 },
+      { x: 420, y: 380, w: 160, h: 20 },
+      { x: 650, y: 280, w: 160, h: 20 }
+    ]
+  },
+  {
+    goal: { x: 920, y: 100, w: 40, h: 40 },
+    platforms: [
+      { x: 0, y: 560, w: 1000, h: 40 },
+      { x: 120, y: 500, w: 100, h: 20 },
+      { x: 280, y: 430, w: 100, h: 20 },
+      { x: 430, y: 340, w: 90, h: 20 },
+      { x: 580, y: 260, w: 90, h: 20 },
+      { x: 720, y: 180, w: 90, h: 20 },
+      { x: 850, y: 120, w: 90, h: 20 }
+    ]
+  },
+  {
+    goal: { x: 930, y: 60, w: 40, h: 40 },
+    platforms: [
+      { x: 0, y: 560, w: 1000, h: 40 },
+      { x: 90, y: 500, w: 70, h: 20 },
+      { x: 220, y: 430, w: 70, h: 20 },
+      { x: 350, y: 360, w: 70, h: 20 },
+      { x: 480, y: 290, w: 70, h: 20 },
+      { x: 610, y: 220, w: 70, h: 20 },
+      { x: 740, y: 150, w: 70, h: 20 },
+      { x: 870, y: 90, w: 70, h: 20 }
+    ]
+  }
+];
+
+function resetPlayer() {
+  player.x = 100;
+  player.y = 100;
+  player.vx = 0;
+  player.vy = 0;
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+});
+
+function update() {
+  const level = levels[currentLevel];
+
+  if (keys['ArrowLeft']) {
+    player.vx = -player.speed;
+  } else if (keys['ArrowRight']) {
+    player.vx = player.speed;
+  } else {
+    player.vx *= 0.8;
+  }
+
+  if (keys['Space'] && player.grounded) {
+    player.vy = player.jump;
+    player.grounded = false;
+  }
+
+  player.vy += gravity;
+
+  player.x += player.vx;
+  player.y += player.vy;
+
+  player.grounded = false;
+
+  for (const p of level.platforms) {
+    if (
+      player.x + player.radius > p.x &&
+      player.x - player.radius < p.x + p.w &&
+      player.y + player.radius > p.y &&
+      player.y + player.radius < p.y + p.h &&
+      player.vy >= 0
+    ) {
+      player.y = p.y - player.radius;
+      player.vy = 0;
+      player.grounded = true;
+    }
+  }
+
+  if (player.y > canvas.height + 100) {
+    resetPlayer();
+  }
+
+  const g = level.goal;
+
+  if (
+    player.x + player.radius > g.x &&
+    player.x - player.radius < g.x + g.w &&
+    player.y + player.radius > g.y &&
+    player.y - player.radius < g.y + g.h
+  ) {
+    currentLevel++;
+
+    if (currentLevel >= levels.length) {
+      alert('Ти пройшов усі рівні!');
+      currentLevel = 0;
+    }
+
+    resetPlayer();
+  }
+}
+
+function drawPlayer() {
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fillStyle = player.color;
+  ctx.fill();
+}
+
+function drawPlatforms(platforms) {
+  ctx.fillStyle = '#222';
+
+  for (const p of platforms) {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+  }
+}
+
+function drawGoal(goal) {
+  ctx.fillStyle = 'lime';
+  ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
+}
+
+function drawLevelText() {
+  ctx.fillStyle = 'white';
+  ctx.font = '24px Arial';
+  ctx.fillText('Рівень: ' + (currentLevel + 1), 20, 40);
+}
+
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const level = levels[currentLevel];
+
+  update();
+  drawPlatforms(level.platforms);
+  drawGoal(level.goal);
+  drawPlayer();
+  drawLevelText();
+
+  requestAnimationFrame(gameLoop);
+}
+
+resetPlayer();
+gameLoop();
+</script></body>
+</html>
